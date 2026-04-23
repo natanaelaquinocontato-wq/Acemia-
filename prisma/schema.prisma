@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+enum UserType {
+  ALUNO
+  PERSONAL
+}
+
+model User {
+  id         String   @id @default(uuid())
+  nome       String
+  email      String   @unique
+  senha      String
+  tipo       UserType
+  cref       String?
+  verificado Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  workouts     Workout[]
+  performances Performance[]
+
+  @@map("users")
+}
+
+model Workout {
+  id                String   @id @default(uuid())
+  nome              String
+  data              DateTime @default(now())
+  userId            String
+  isClone           Boolean  @default(false)
+  originalWorkoutId String?
+  cloneCount        Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originalWorkout Workout?          @relation("WorkoutClones", fields: [originalWorkoutId], references: [id])
+  clones          Workout[]         @relation("WorkoutClones")
+  exercises       WorkoutExercise[]
+
+  @@map("workouts")
+}
+
+model Exercise {
+  id        String   @id @default(uuid())
+  nome      String
+  descricao String?
+  gifUrl    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workouts     WorkoutExercise[]
+  performances Performance[]
+
+  @@map("exercises")
+}
+
+model WorkoutExercise {
+  id          String @id @default(uuid())
+  workoutId   String
+  exerciseId  String
+  series      Int
+  repeticoes  Int
+  ordem       Int    @default(0)
+
+  workout  Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@unique([workoutId, exerciseId])
+  @@map("workout_exercises")
+}
+
+model Performance {
+  id         String   @id @default(uuid())
+  userId     String
+  exerciseId String
+  carga      Float
+  repeticoes Int
+  data       DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@map("performances")
+}
